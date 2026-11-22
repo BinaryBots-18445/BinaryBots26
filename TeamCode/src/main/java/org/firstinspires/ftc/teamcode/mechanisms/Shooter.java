@@ -2,20 +2,22 @@ package org.firstinspires.ftc.teamcode.mechanisms;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 public class Shooter {
     public DcMotorEx topWheel;
     public DcMotorEx bottomWheel;
+    public double turretAngle;
+    public double distance;
     double p = 10; //8
     double i = 0;
-
     double d = 0.3;
     double f = 12.2;//11.62 // Variable for PID overshooting. 32767/maxVelocity(2820) /12.65 normal 13.85
     private double nominalVoltage = 14;
-    private double topTargetVelocity = 1200;
-    private double bottomTargetVelocity = 1000;
+    private double topTargetVelocity = 1415;
+    private double bottomTargetVelocity = 1415;
     private double lastSentF = 0;
     private double lastTargetVelocity = 0;
     private final double VoltageTolerance = 0.05;
@@ -30,12 +32,12 @@ public class Shooter {
         batterySensor = hwMap.get(VoltageSensor.class, "Control Hub");
 
         topWheel = hwMap.get(DcMotorEx.class, "topTurret");
-        topWheel.setDirection(DcMotorEx.Direction.FORWARD);
+        topWheel.setDirection(DcMotorEx.Direction.REVERSE);
         topWheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         topWheel.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
 
         bottomWheel = hwMap.get(DcMotorEx.class, "bottomTurret");
-        bottomWheel.setDirection(DcMotorEx.Direction.FORWARD);
+        bottomWheel.setDirection(DcMotorEx.Direction.REVERSE);
         bottomWheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         bottomWheel.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
 
@@ -68,10 +70,10 @@ public class Shooter {
     public void runshooter(double Velocity, DcMotorEx motor) {
         if (motor == topWheel) {
             topTargetVelocity = Velocity;
-            topWheel.setVelocity(-Velocity);
+            topWheel.setVelocity(Velocity);
         } else if (motor == bottomWheel) {
             bottomTargetVelocity = Velocity;
-            bottomWheel.setVelocity(-Velocity);
+            bottomWheel.setVelocity(Velocity);
         }
        // setPIDFBasedOnVoltage();
        // motor.setVelocity(Velocity);
@@ -80,4 +82,15 @@ public class Shooter {
     // our turret should rotate
     // rotateTurret
 
+    public double findRotation(double targetX, double targetY, double turretX, double turretY) {
+        turretAngle = Math.atan((targetX - turretX)/(targetY - turretY));
+        return turretAngle;
+    }
+
+    public double findDistance(double targetX, double targetY, double turretX, double turretY) {
+        distance = Math.sqrt(Math.pow((targetX - turretX), 2) + Math.pow((targetY - turretY), 2));
+        return distance;
+    }
+    public void rotateTurret(double angle) {
+    }
 }

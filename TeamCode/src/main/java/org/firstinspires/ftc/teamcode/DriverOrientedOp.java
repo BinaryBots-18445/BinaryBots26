@@ -1,15 +1,18 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.acmerobotics.roadrunner.Vector2d;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
 
-import org.firstinspires.ftc.robotcore.internal.camera.delegating.DelegatingCaptureSequence;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.teamcode.mechanisms.AprilTagWebcam;
 import org.firstinspires.ftc.teamcode.mechanisms.BBMecanumDrive;
 import org.firstinspires.ftc.teamcode.mechanisms.Hopper;
 import org.firstinspires.ftc.teamcode.mechanisms.Intake;
-import org.firstinspires.ftc.teamcode.mechanisms.Pusher;
+import org.firstinspires.ftc.teamcode.mechanisms.Servos;
 import org.firstinspires.ftc.teamcode.mechanisms.Shooter;
 
 /*
@@ -20,9 +23,19 @@ public class DriverOrientedOp extends OpMode {
     BBMecanumDrive drive = new BBMecanumDrive();
     Intake intake = new Intake();
     AprilTagWebcam aTag = new AprilTagWebcam();
-    Hopper hopper = new Hopper();
+    //Hopper hopper = new Hopper();
     Shooter shooter = new Shooter();
-    Pusher pusher = new Pusher();
+    Servos servos = new Servos();
+    GoBildaPinpointDriver pinpoint;
+
+    enum Alliance { // which alliance we are on
+        RED, BLUE
+    }
+
+    // Default to RED so it's never null if drivers forget to press a button
+
+    private Alliance alliance = Alliance.RED;
+
 
     // Drivetrain variables
     double forward;
@@ -30,6 +43,17 @@ public class DriverOrientedOp extends OpMode {
     double rotate;
 
     boolean slowMode = false;
+
+    Pose2D pose;
+    double x;
+    double y;
+    double heading;
+
+    Vector2d target;
+    Vector2d blueHiveUp = new Vector2d(24, 24);
+    Vector2d blueHiveDown = new Vector2d(24, -24);
+    Vector2d redHiveUp = new Vector2d(-24, -24);
+    Vector2d redHiveDown = new Vector2d(-24, 24);
 
     // Intake variables
     boolean intakeForward = false;
@@ -46,45 +70,106 @@ public class DriverOrientedOp extends OpMode {
     private boolean prevHopperBackward = false;
 
     // Shooter variables
-    boolean shooterEnabled = false;
-    double topShooterPower = 1200;
-    double bottomShooterPower = 1000;
+    boolean shooterForward = false;
+    boolean shooterBackward = false;
+    double topShooterPower = 1390;
+    double bottomShooterPower = 1390;
     boolean shooterStart = false;
     Shooter.Direction shooterDirection = Shooter.Direction.STOPPED;
-    private boolean prevShooterEnabled = false;
-    boolean bpressed = false;
-    boolean apressed = false;
-    boolean firstbpressed = false;
-    boolean firstapressed = false;
-    boolean xPressedLast = false;
-    boolean aPressedLast = false;
+    private boolean prevShooterForward = false;
+    private boolean prevShooterBackward = false;
+    boolean topPowerIncreased = false;
+    boolean bottomPowerIncreased = false;
+    boolean topPowerDecreased = false;
+    boolean bottomPowerDecreased = false;
+    boolean increaseTopPower = false;
+    boolean increaseBottomPower = false;
+    boolean decreaseTopPower = false;
+    boolean decreaseBottomPower = false;
+    // Slow mode Variables
+    boolean enableSlowMode = false;
+    boolean slowModeEnabled = false;
+    double speedMult = 1;
+
+    //Servo Variables
+    boolean increasePosition;
+    boolean raise;
+    boolean fall;
+    boolean raised = false;
+    boolean fell = false;
+
 
     @Override
     public void init() {
        drive.init(hardwareMap, this.telemetry);
        intake.init(hardwareMap);
-       hopper.init(hardwareMap);
-       pusher.init(hardwareMap);
-        shooter.init(hardwareMap); //added shooter init
+       //hopper.init(hardwareMap);
+       servos.init(hardwareMap);
+       shooter.init(hardwareMap); //added shooter init
+
        // aTag.init(hardwareMap, this.telemetry);
+        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "Pinpoint");
+        pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+        pinpoint.setOffsets(3.5,8, DistanceUnit.INCH); // configurate offsets
+        pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES,0.0));
+        pinpoint.resetPosAndIMU();
+        pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
+
 
         telemetry.addData("Initialization", "Init complete");
         telemetry.update();
     }
 
     @Override
+    public void init_loop() {
+        if (gamepad1.b) {
+            alliance = Alliance.RED;
+            target = redHiveDown; // add hive tracking based on alliance
+        } else if (gamepad1.x) {
+            alliance = Alliance.BLUE;
+            target = blueHiveDown;
+        }
+
+        telemetry.addData("Selected Alliance", alliance);
+        telemetry.addLine("Press B for RED | Press X for BLUE");
+    }
+
+    @Override
     public void loop() {
+        // update odometry and set data
+        pinpoint.update();
+
+        pose = pinpoint.getPosition();
+        x = pose.getX(DistanceUnit.INCH);
+        y = pose.getY(DistanceUnit.INCH);
+        heading = pose.getHeading(AngleUnit.DEGREES);
+
         // Drivetrain inputs
         //CHECK: If robot is not moving correctly, check the stick inputs and scalar values
         //CHECK: all names in hardware map
-        //Pollen pusher servo is not defined as a 90 degree, redefine it correctly in the expansion hub hardware map.
-        forward = gamepad1.left_stick_y * -1; // inverted y input
-        strafe = gamepad1.left_stick_x;
-        rotate = gamepad1.right_stick_x;
+        forward = gamepad1.left_stick_y * -1 * speedMult; // inverted y input
+        strafe = gamepad1.left_stick_x * speedMult;
+        rotate = gamepad1.right_stick_x * speedMult;
+        enableSlowMode = gamepad1.a;
 
-        double speedMult = 1;
+        // Gamepad2 inputs
+        intakeForward = gamepad2.left_bumper;
+        intakeBackward = gamepad2.left_trigger_pressed;
 
-        if (gamepad1.a && !aPressedLast) {
+        shooterForward = gamepad2.right_bumper;
+        shooterBackward = gamepad2.right_trigger_pressed;
+
+        increaseTopPower = gamepad2.dpad_up;
+        increaseBottomPower = gamepad2.dpad_right;
+        decreaseTopPower = gamepad2.dpad_down;
+        decreaseBottomPower = gamepad2.dpad_left;
+
+        increasePosition = gamepad2.y;
+        raise = gamepad2.x;
+        fall = gamepad2.b;
+
+        //DRIVING
+        if (enableSlowMode && ! slowModeEnabled) {
             slowMode = !slowMode; //toggle
             if (slowMode) {
                 speedMult = 0.5;
@@ -92,24 +177,12 @@ public class DriverOrientedOp extends OpMode {
                 speedMult = 1;
             }
         }
-        aPressedLast = gamepad1.a;
+        slowModeEnabled = enableSlowMode;
 
+        drive.drive(forward, strafe, rotate);
 
-
-        drive.drive(forward, strafe, rotate, speedMult);
-
-        // Gamepad2 inputs
-        intakeForward = gamepad2.right_bumper;
-        intakeBackward = gamepad2.right_trigger_pressed;
-
-        hopperForward = gamepad2.left_trigger_pressed;
-        hopperBackward = gamepad2.left_bumper;
-
-        shooterEnabled = gamepad2.y;
-        //shooterPower = gamepad2.right_stick_y;
-
-        // INTAKE CONTROLS (Toggle with debouncing)
-      /*  if (intakeForward && !prevIntakeForward) {
+        // INTAKE CONTROLS
+        if (intakeForward && !prevIntakeForward) {
             if (intakeDirection == Intake.Direction.FORWARD) {
                 intake.stopIntake();
                 intakeDirection = Intake.Direction.STOPPED;
@@ -128,53 +201,77 @@ public class DriverOrientedOp extends OpMode {
         }
         prevIntakeForward = intakeForward;
         prevIntakeBackward = intakeBackward;
-*/
-        //Changed shooter to be powered on a number value instead of bool
-        // SHOOTER CONTROLS (Toggle with debouncing)
-        if (shooterEnabled && !prevShooterEnabled) {
-             shooterStart = !shooterStart;
-        }
-        prevShooterEnabled = shooterEnabled;
 
-        if (gamepad2.b && !bpressed) { // change varibles for understanding
+        // SHOOTER CONTROLS
+        if (increaseTopPower && !topPowerIncreased) {
             topShooterPower += 25;
         }
-        bpressed = gamepad2.b;
-
-        if (gamepad2.a && !apressed) {
+        if (decreaseTopPower && !topPowerDecreased) {
             topShooterPower -= 25;
         }
-        apressed = gamepad2.a;
-
-        if (gamepad1.b && !firstbpressed) { // temporary
+        if (increaseBottomPower && !bottomPowerIncreased) {
             bottomShooterPower += 25;
         }
-        firstbpressed = gamepad1.b;
-
-        if (gamepad1.a && !firstapressed) {
+        if (decreaseBottomPower && !bottomPowerDecreased) {
             bottomShooterPower -= 25;
         }
-        firstapressed = gamepad1.a;
+        topPowerIncreased = increaseTopPower;
+        topPowerDecreased = decreaseTopPower;
+        bottomPowerIncreased = increaseBottomPower;
+        bottomPowerDecreased = decreaseBottomPower;
 
-    /*    if (gamepad2.x && !xPressedLast) {
+        if (shooterForward && !prevShooterForward) {
+            if (shooterDirection == Shooter.Direction.FORWARD) {
+                shooter.stopshooter();
+                shooterDirection = Shooter.Direction.STOPPED;
+            } else {
+                shooter.runshooter(topShooterPower, shooter.topWheel);
+                shooter.runshooter(bottomShooterPower, shooter.bottomWheel);
+                shooterDirection = Shooter.Direction.FORWARD;
+            }
+        } else if (shooterBackward && !prevShooterBackward) {
+            if (shooterDirection == Shooter.Direction.BACKWARD) {
+                shooter.stopshooter();
+                shooterDirection = Shooter.Direction.STOPPED;
+            } else {
+                shooter.runshooter(-topShooterPower, shooter.topWheel);
+                shooter.runshooter(-bottomShooterPower, shooter.bottomWheel);
+                shooterDirection = Shooter.Direction.BACKWARD;
+            }
+        }
+        prevShooterForward = shooterForward;
+        prevShooterBackward = shooterBackward;
+
+        // Continuously update motor velocities in real-time if shooter is running
+        if (shooterDirection == Shooter.Direction.FORWARD) {
+            shooter.runshooter(topShooterPower, shooter.topWheel);
+            shooter.runshooter(bottomShooterPower, shooter.bottomWheel);
+        } else if (shooterDirection == Shooter.Direction.BACKWARD) {
+            shooter.runshooter(-topShooterPower, shooter.topWheel);
+            shooter.runshooter(-bottomShooterPower, shooter.bottomWheel);
+        }
+
+        //SERVOS
+       /* redundant and should be changed with new flower collectors
+        if (gamepad2.x && !xPressedLast) {
             pusher.changePostion();
         }
         xPressedLast = gamepad2.x;*/
 
+        servos.activateLever(!increasePosition); // turns lever on if button pressed
 
-        // Apply power
-        if (shooterStart) {
-            shooter.runshooter(topShooterPower, shooter.topWheel);
-            shooter.runshooter(bottomShooterPower, shooter.bottomWheel);
-          //  shooter.powershooter();
-            shooterDirection = Shooter.Direction.FORWARD;
-        } else {
-            shooter.stopshooter();
-            shooterDirection = Shooter.Direction.STOPPED;
+        if (raise && !raised) {
+            servos.activatePollenCollector(true);
         }
-/*
+        if (fall && !fell) {
+            servos.activatePollenCollector(false);
+        }
+
+        fell = fall;
+        raised = raise;
+
         // HOPPER CONTROLS (Toggle with debouncing)
-        if (hopperForward && !prevHopperForward) {
+      /*  if (hopperForward && !prevHopperForward) {
             if (hopperDirection == Hopper.Direction.FORWARD) {
                 hopper.stophopper();
                 hopperDirection = Hopper.Direction.STOPPED;
@@ -192,16 +289,23 @@ public class DriverOrientedOp extends OpMode {
             }
         }
         prevHopperForward = hopperForward;
-        prevHopperBackward = hopperBackward;
-*/
+        prevHopperBackward = hopperBackward;*/
+
         telemetry.addData("Intake State", intakeDirection);
         telemetry.addData("Shooter State", shooterDirection);
         telemetry.addData("Hopper State", hopperDirection);
+        //telemetry.addData("Speed", speedMult);
+
         telemetry.addData("Top Shooter Power", topShooterPower);
         telemetry.addData("Bottom Shooter Power", bottomShooterPower);
+
         telemetry.addData("Top Shooter Velocity", shooter.topWheel.getVelocity());
         telemetry.addData("Bottom Shooter Velocity", shooter.bottomWheel.getVelocity());
-        //telemetry.addData("Slowmode", slowMode);
+
+        //telemetry.addData("Robot X", x);
+        //telemetry.addData("Robot Y", y);
+        //telemetry.addData("Rotation", heading);
+       // telemetry.addData("ServoPosition", servos.pollenCollector.getPosition());
         telemetry.update();
     }
 }

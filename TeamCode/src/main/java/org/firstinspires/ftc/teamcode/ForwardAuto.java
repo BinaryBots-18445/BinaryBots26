@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.mechanisms.Shooter;
 public class ForwardAuto extends LinearOpMode {
     HardwareControl hc;
     BBMecanumDrive drive = new BBMecanumDrive();
-    Intake intake = new Intake();
+  //  Intake intake = new Intake();
     AprilTagWebcam aTag = new AprilTagWebcam();
     Hopper hopper = new Hopper();
     Shooter shooter = new Shooter();
@@ -24,7 +24,7 @@ public class ForwardAuto extends LinearOpMode {
 
         shooter.init(hardwareMap);
         hopper.init(hardwareMap);
-        intake.init(hardwareMap);
+    //    intake.init(hardwareMap);
         drive.init(hardwareMap, telemetry);
 
         waitForStart();

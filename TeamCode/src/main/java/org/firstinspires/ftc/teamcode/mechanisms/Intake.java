@@ -19,7 +19,7 @@ public class Intake {
     }
 
     public void runIntakeForwards(){
-        intakeMotor.setPower(1.0);
+        intakeMotor.setPower(0.8);
     }
 
     public void stopIntake(){
@@ -27,7 +27,7 @@ public class Intake {
     }
 
     public void runIntakeBackwards(){
-        intakeMotor.setPower(-1.0);
+        intakeMotor.setPower(-0.8);
     }
 
     // our turret should rotate

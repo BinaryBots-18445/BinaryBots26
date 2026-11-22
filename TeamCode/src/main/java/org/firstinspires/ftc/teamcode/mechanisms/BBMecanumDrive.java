@@ -17,7 +17,7 @@ public class BBMecanumDrive {
     private Telemetry telemetry;
 
     // IMU for navigation
-    private IMU imu;
+    public IMU imu;
 
     public void init(HardwareMap hwMap, Telemetry tele) {
         // Declare motors
@@ -30,10 +30,10 @@ public class BBMecanumDrive {
         // Direction
         // Left motors were flipped, so the normal code also had to be flipped.
         // So we made the FL and BL motors from Reverse to Forward.
-        frontLeft.setDirection(DcMotorEx.Direction.FORWARD);
+        frontLeft.setDirection(DcMotorEx.Direction.REVERSE);
         backLeft.setDirection(DcMotorEx.Direction.FORWARD);
         backRight.setDirection(DcMotorEx.Direction.REVERSE);
-        frontRight.setDirection(DcMotorEx.Direction.REVERSE);
+        frontRight.setDirection(DcMotorEx.Direction.FORWARD);
 
         // Mode - set this to use encoders to prevent drift
         frontLeft.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
@@ -60,11 +60,11 @@ public class BBMecanumDrive {
         telemetry = tele;
     }
 
-    public void drive(double forward, double strafe, double rotate, double speedmultiplyer) {
-        double frontLeftPower = (forward + strafe + rotate) *speedmultiplyer;
-        double backLeftPower = (forward - strafe + rotate) *speedmultiplyer;
-        double backRightPower = (forward + strafe - rotate) *speedmultiplyer;
-        double frontRightPower = (forward - strafe - rotate) *speedmultiplyer;
+    public void drive(double forward, double strafe, double rotate) {
+        double frontLeftPower = (forward + strafe + rotate);
+        double backLeftPower = (forward - strafe + rotate);
+        double backRightPower = (forward + strafe - rotate);
+        double frontRightPower = (forward - strafe - rotate);
 
         // Normalizing power across motors to move evenly
         // CHECK: If robot is moving too slow, was this changed for an event?
@@ -99,13 +99,13 @@ public class BBMecanumDrive {
     }
 
     public void stopDrive(){
-        drive(0,0,0, 0);
+        drive(0,0,0);
     }
 
     // May have to change some of this math to get the robot driving correctly
     // CHECK: If robot is not driving correctly for field relative mode but driving
     //        correctly for driver mode, is the math here correct?
-    public void driveFieldRelative(double forward, double strafe, double rotate, double speedmult){
+    public void driveFieldRelative(double forward, double strafe, double rotate){
         double theta = Math.atan2(forward, strafe);
         double r = Math.hypot(strafe, forward);
 
@@ -116,6 +116,6 @@ public class BBMecanumDrive {
 
         telemetry.addData("Driving", "Fwd: %.2f, Stf: %.2f, Rot: %.2f",
                 newForward, newStrafe, rotate);
-        this.drive(newForward, newStrafe, rotate, speedmult);
+        this.drive(newForward, newStrafe, rotate);
     }
 }

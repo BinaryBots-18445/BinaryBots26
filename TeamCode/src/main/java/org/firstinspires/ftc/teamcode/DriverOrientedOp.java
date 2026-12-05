@@ -270,6 +270,19 @@ public class DriverOrientedOp extends OpMode {
         fell = fall;
         raised = raise;
 
+        if (gamepad1.dpadUpWasPressed()) {
+            shooter.changeP(1, shooter.topWheel);
+        }
+        if (gamepad1.dpadLeftWasPressed()) {
+            shooter.changeP(1, shooter.bottomWheel);
+        }
+        if (gamepad1.dpadDownWasPressed()) {
+            shooter.changeP(-1, shooter.topWheel);
+        }
+        if (gamepad1.dpadRightWasPressed()) {
+            shooter.changeP(-1, shooter.bottomWheel);
+        }
+
         // HOPPER CONTROLS (Toggle with debouncing)
       /*  if (hopperForward && !prevHopperForward) {
             if (hopperDirection == Hopper.Direction.FORWARD) {
@@ -295,6 +308,7 @@ public class DriverOrientedOp extends OpMode {
         telemetry.addData("Shooter State", shooterDirection);
         telemetry.addData("Hopper State", hopperDirection);
         //telemetry.addData("Speed", speedMult);
+        telemetry.addLine("-------");
 
         telemetry.addData("Top Shooter Power", topShooterPower);
         telemetry.addData("Bottom Shooter Power", bottomShooterPower);
@@ -302,6 +316,10 @@ public class DriverOrientedOp extends OpMode {
         telemetry.addData("Top Shooter Velocity", shooter.topWheel.getVelocity());
         telemetry.addData("Bottom Shooter Velocity", shooter.bottomWheel.getVelocity());
 
+        telemetry.addLine("-------");
+
+        telemetry.addData("Bottom P", shooter.bottomP);
+        telemetry.addData("Top P", shooter.topP);
         //telemetry.addData("Robot X", x);
         //telemetry.addData("Robot Y", y);
         //telemetry.addData("Rotation", heading);

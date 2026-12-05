@@ -1,9 +1,12 @@
 package org.firstinspires.ftc.teamcode.mechanisms;
 
+import static java.lang.Math.abs;
+
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 public class Shooter {
@@ -22,6 +25,11 @@ public class Shooter {
     private double lastTargetVelocity = 0;
     private final double VoltageTolerance = 0.05;
     private VoltageSensor batterySensor;
+
+    public double topSnapChangeAmount = 30;
+    public double bottomSnapChangeAmount = 30;
+    public double topP = 50;
+    public double bottomP = 50;
     public enum Direction {
         FORWARD,
         BACKWARD,
@@ -35,11 +43,15 @@ public class Shooter {
         topWheel.setDirection(DcMotorEx.Direction.REVERSE);
         topWheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         topWheel.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+        PIDFCoefficients topPidfCoefficients = new PIDFCoefficients(topP,0,0,15);//1485
+        topWheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, topPidfCoefficients);
 
         bottomWheel = hwMap.get(DcMotorEx.class, "bottomTurret");
         bottomWheel.setDirection(DcMotorEx.Direction.REVERSE);
         bottomWheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         bottomWheel.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+        PIDFCoefficients bottomPidfCoefficients = new PIDFCoefficients(bottomP,0,0,13.4);//12.8360
+        bottomWheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, bottomPidfCoefficients);
 
     }
 
@@ -70,10 +82,18 @@ public class Shooter {
     public void runshooter(double Velocity, DcMotorEx motor) {
         if (motor == topWheel) {
             topTargetVelocity = Velocity;
-            topWheel.setVelocity(Velocity);
+           // if ((topWheel.getVelocity() - topTargetVelocity) > topSnapChangeAmount) {
+           //     topWheel.setPower(1);
+           // } else {
+                topWheel.setVelocity(Velocity);
+           // }
         } else if (motor == bottomWheel) {
             bottomTargetVelocity = Velocity;
-            bottomWheel.setVelocity(Velocity);
+            //if ((bottomWheel.getVelocity() - bottomTargetVelocity) > bottomSnapChangeAmount) {
+             //   bottomWheel.setPower(1);
+           // } else {
+               bottomWheel.setVelocity(Velocity);
+           // }
         }
        // setPIDFBasedOnVoltage();
        // motor.setVelocity(Velocity);
@@ -92,5 +112,17 @@ public class Shooter {
         return distance;
     }
     public void rotateTurret(double angle) {
+    }
+
+    public void changeP(double p, DcMotorEx motor) {
+        if (motor == topWheel) {
+            topP += p;
+            PIDFCoefficients topPidfCoefficients = new PIDFCoefficients(topP,0,0,15);//1485
+            topWheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, topPidfCoefficients);
+        } else {
+            bottomP += p;
+            PIDFCoefficients bottomPidfCoefficients = new PIDFCoefficients(bottomP,0,0,13.4);//12.8360
+            bottomWheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, bottomPidfCoefficients);
+        }
     }
 }

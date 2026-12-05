@@ -24,6 +24,7 @@ public class PIDFTuningCode extends OpMode {
     int velocityIndex = 1;
 
     boolean chosenMotor = true;
+    boolean on = false;
 
     @Override
     public void init() {
@@ -89,11 +90,18 @@ public class PIDFTuningCode extends OpMode {
             }
         }
 
+        if (gamepad1.bWasPressed()) {
+            on = !on;
+        }
+
         if (chosenMotor) {
             PIDFCoefficients pidfCoefficients = new PIDFCoefficients(P,0,0,F);
             topWheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
-
-            topWheel.setVelocity(velocity);
+            if (on) {
+                topWheel.setVelocity(velocity);
+            } else {
+                topWheel.setVelocity(0);
+            }
             double curVelocity = topWheel.getVelocity();
             double error = velocity - curVelocity;
 
@@ -107,7 +115,12 @@ public class PIDFTuningCode extends OpMode {
             PIDFCoefficients pidfCoefficients = new PIDFCoefficients(BP,0,0,BF);
             bottomWheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
 
-            bottomWheel.setVelocity(velocity);
+            if (on) {
+                bottomWheel.setVelocity(velocity);
+            } else {
+                bottomWheel.setVelocity(0);
+            }
+
             double curVelocity = bottomWheel.getVelocity();
             double error = velocity - curVelocity;
 
@@ -119,6 +132,7 @@ public class PIDFTuningCode extends OpMode {
         }
 
         telemetry.addData("Chosen Motor (True = Top, False = Bottom)", chosenMotor);
+        telemetry.addData("Motor Active:", on);
         telemetry.addData("Step Size", "%.4f (Left Bumper)", stepSizes[stepIndex]);
         telemetry.addData("Velocity Step Size", "%.4f (Right Bumper)", velocityIncreases[velocityIndex]);
     }

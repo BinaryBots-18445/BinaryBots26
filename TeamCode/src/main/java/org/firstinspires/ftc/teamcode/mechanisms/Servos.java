@@ -36,7 +36,7 @@ public void activatePollenCollector(boolean power) { // change
     if (power) {
         pollenCollector.setPosition(0);
     } else {
-        pollenCollector.setPosition(-1);
+        pollenCollector.setPosition(0.98);
     }
 }
 public void activateLever(boolean power) {

@@ -1,25 +1,32 @@
 package org.firstinspires.ftc.teamcode.mechanisms;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 
 public class Intake {
-    private DcMotor intakeMotor;
+    public DcMotorEx intakeMotor;
 
     public enum Direction {
         FORWARD,
         BACKWARD,
-        STOPPED
+        STOPPED,
+        PULSING
     }
 
     public void init(HardwareMap hwMap){
-        intakeMotor = hwMap.get(DcMotor.class, "intakeMotor");
-        intakeMotor.setDirection(DcMotor.Direction.FORWARD);
-        intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        intakeMotor = hwMap.get(DcMotorEx.class, "intakeMotor");
+        intakeMotor.setDirection(DcMotorEx.Direction.FORWARD);
+        intakeMotor.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        intakeMotor.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+        PIDFCoefficients topPidfCoefficients = new PIDFCoefficients(5,0,0,15);//1485
+        intakeMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, topPidfCoefficients);
     }
 
-    public void runIntakeForwards(){
-        intakeMotor.setPower(0.8);
+    public void runIntakeForwards(double velocity){
+        intakeMotor.setVelocity(velocity);
     }
 
     public void stopIntake(){
@@ -29,9 +36,4 @@ public class Intake {
     public void runIntakeBackwards(){
         intakeMotor.setPower(-0.8);
     }
-
-    // our turret should rotate
-    // rotateTurret
-
-
 }

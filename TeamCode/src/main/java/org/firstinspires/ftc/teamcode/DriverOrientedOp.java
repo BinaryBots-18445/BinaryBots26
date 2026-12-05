@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.config.Config;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.acmerobotics.roadrunner.Vector2d;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -7,6 +10,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -21,6 +25,7 @@ import org.firstinspires.ftc.teamcode.mechanisms.Shooter;
 /*
  * This is the driver oriented op mode for BB 2026 season using mecanum drive.
  */
+@Config
 @TeleOp
 public class DriverOrientedOp extends OpMode {
 
@@ -66,6 +71,12 @@ public class DriverOrientedOp extends OpMode {
     private boolean prevIntakeForward = false;
     private boolean prevIntakeBackward = false;
 
+    public static double intakeVelocity = 1250;
+    ElapsedTime pulseTimer = new com.qualcomm.robotcore.util.ElapsedTime();
+    private boolean pulseState = false;
+    public static double intakeOffTime = 500;
+    public static double intakeOnTime = 50;
+
     // Hopper variables
     boolean hopperForward = false;
     boolean hopperBackward = false;
@@ -76,8 +87,8 @@ public class DriverOrientedOp extends OpMode {
     // Shooter variables
     boolean shooterForward = false;
     boolean shooterBackward = false;
-    double topShooterPower = 1390;
-    double bottomShooterPower = 1390;
+    public static double topShooterPower = 1390;
+    public static double bottomShooterPower = 1390;
     boolean shooterStart = false;
     Shooter.Direction shooterDirection = Shooter.Direction.STOPPED;
     private boolean prevShooterForward = false;
@@ -94,6 +105,7 @@ public class DriverOrientedOp extends OpMode {
     boolean enableSlowMode = false;
     boolean slowModeEnabled = false;
     double speedMult = 1;
+    public static double Slow = 0.5;
 
     //Servo Variables
     boolean increasePosition;
@@ -105,6 +117,8 @@ public class DriverOrientedOp extends OpMode {
 
     @Override
     public void init() {
+        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
+
        drive.init(hardwareMap, this.telemetry);
        intake.init(hardwareMap);
        //hopper.init(hardwareMap);
@@ -114,7 +128,7 @@ public class DriverOrientedOp extends OpMode {
        // aTag.init(hardwareMap, this.telemetry);
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "Pinpoint");
         pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        pinpoint.setOffsets(3.5,8, DistanceUnit.INCH); // configurate offsets
+        pinpoint.setOffsets(3.5,8, DistanceUnit.INCH); // configure offsets
         pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES,0.0));
         pinpoint.resetPosAndIMU();
         pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
@@ -154,29 +168,29 @@ public class DriverOrientedOp extends OpMode {
         forward = gamepad1.left_stick_y * -1 * speedMult; // inverted y input
         strafe = gamepad1.left_stick_x * speedMult;
         rotate = gamepad1.right_stick_x * speedMult;
-        enableSlowMode = gamepad1.a;
+        enableSlowMode = gamepad1.a; // Enable slow mode (50% speed)
 
         // Gamepad2 inputs
         intakeForward = gamepad2.left_bumper;
         intakeBackward = gamepad2.left_trigger_pressed;
 
-        shooterForward = gamepad2.right_bumper;
-        shooterBackward = gamepad2.right_trigger_pressed;
+        shooterForward = gamepad2.right_bumper; // toggle FORWARD -> PULSE -> STOP
+        shooterBackward = gamepad2.right_trigger_pressed; // toggle BACKWARDS -> STOP
 
         increaseTopPower = gamepad2.dpad_up;
         increaseBottomPower = gamepad2.dpad_right;
         decreaseTopPower = gamepad2.dpad_down;
         decreaseBottomPower = gamepad2.dpad_left;
 
-        increasePosition = gamepad2.y;
-        raise = gamepad2.x;
-        fall = gamepad2.b;
+        increasePosition = gamepad2.y; // Lets you shoot
+        raise = gamepad2.x; // Raises the pollen mechanism
+        fall = gamepad2.b; // Drops the pollen mechanism
 
         //DRIVING
         if (enableSlowMode && ! slowModeEnabled) {
             slowMode = !slowMode; //toggle
             if (slowMode) {
-                speedMult = 0.5;
+                speedMult = Slow;
             } else {
                 speedMult = 1;
             }
@@ -187,12 +201,17 @@ public class DriverOrientedOp extends OpMode {
 
         // INTAKE CONTROLS
         if (intakeForward && !prevIntakeForward) {
-            if (intakeDirection == Intake.Direction.FORWARD) {
+            if (intakeDirection == Intake.Direction.PULSING) { // if pulsing stop
                 intake.stopIntake();
                 intakeDirection = Intake.Direction.STOPPED;
-            } else {
-                intake.runIntakeForwards();
+            } else if (intakeDirection == Intake.Direction.STOPPED) { // if stopped start
                 intakeDirection = Intake.Direction.FORWARD;
+                intake.runIntakeForwards(intakeVelocity);
+            } else if (intakeDirection == Intake.Direction.FORWARD) { // if running pulse
+                intakeDirection = Intake.Direction.PULSING;
+                pulseTimer.reset();
+                pulseState = true;
+                intake.runIntakeForwards(intakeVelocity);
             }
         } else if (intakeBackward && !prevIntakeBackward) {
             if (intakeDirection == Intake.Direction.BACKWARD) {
@@ -205,6 +224,19 @@ public class DriverOrientedOp extends OpMode {
         }
         prevIntakeForward = intakeForward;
         prevIntakeBackward = intakeBackward;
+
+        // Non-blocking pulse handler
+        if (intakeDirection == Intake.Direction.PULSING) {
+            if (pulseState && pulseTimer.milliseconds() >= intakeOnTime) {
+                intake.stopIntake();
+                pulseState = false;
+                pulseTimer.reset();
+            } else if (!pulseState && pulseTimer.milliseconds() >= intakeOffTime) {
+                intake.runIntakeForwards(intakeVelocity);
+                pulseState = true;
+                pulseTimer.reset();
+            }
+        }
 
         // SHOOTER CONTROLS
         if (increaseTopPower && !topPowerIncreased) {
@@ -322,8 +354,6 @@ public class DriverOrientedOp extends OpMode {
 
         telemetry.addLine("-------");
 
-        telemetry.addData("Bottom P", shooter.bottomP);
-        telemetry.addData("Top P", shooter.topP);
         //telemetry.addData("Robot X", x);
         //telemetry.addData("Robot Y", y);
         //telemetry.addData("Rotation", heading);

@@ -86,8 +86,11 @@ public class DriverOrientedOp extends OpMode {
 
 
         double speedMult = slowMode ? 0.5 : 1.0;
+        forward *= speedMult;
+        strafe *= speedMult;
+        rotate *= speedMult;
 
-        drive.drive(forward, strafe, rotate, speedMult);
+        drive.drive(forward, strafe, rotate);
 
         // Gamepad2 inputs
         intakeForward = gamepad2.right_bumper;

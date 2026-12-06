@@ -60,7 +60,7 @@ public class BBMecanumDrive {
         telemetry = tele;
     }
 
-    public void drive(double forward, double strafe, double rotate, double speedmultiplyer) {
+    public void drive(double forward, double strafe, double rotate) {
         double frontLeftPower = forward + strafe + rotate;
         double backLeftPower = forward - strafe + rotate;
         double backRightPower = forward + strafe - rotate;
@@ -99,7 +99,7 @@ public class BBMecanumDrive {
     }
 
     public void stopDrive(){
-        drive(0,0,0, 0);
+        drive(0,0,0);
     }
 
     // May have to change some of this math to get the robot driving correctly
@@ -116,6 +116,6 @@ public class BBMecanumDrive {
 
         telemetry.addData("Driving", "Fwd: %.2f, Stf: %.2f, Rot: %.2f",
                 newForward, newStrafe, rotate);
-        this.drive(newForward, newStrafe, rotate, speedmult);
+        this.drive(newForward, newStrafe, rotate);
     }
 }

@@ -114,6 +114,8 @@ public class DriverOrientedOp extends OpMode {
     boolean raised = false;
     boolean fell = false;
 
+    //Odometry Variables
+    public Pose2D startPosition = new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES,0.0);
 
     @Override
     public void init() {
@@ -128,9 +130,10 @@ public class DriverOrientedOp extends OpMode {
        // aTag.init(hardwareMap, this.telemetry);
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "Pinpoint");
         pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        pinpoint.setOffsets(3.5,8, DistanceUnit.INCH); // configure offsets
-        pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES,0.0));
+        pinpoint.setOffsets(3.5,8, DistanceUnit.INCH) // 15 length, 17 width
+        ; // configure offsets
         pinpoint.resetPosAndIMU();
+        pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES,0.0));
         pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
 
 
@@ -182,7 +185,7 @@ public class DriverOrientedOp extends OpMode {
         decreaseTopPower = gamepad2.dpad_down;
         decreaseBottomPower = gamepad2.dpad_left;
 
-        increasePosition = gamepad2.y; // Lets you shoot
+        increasePosition = gamepad2.y; // Opens the blocker and allows the turret to fire
         raise = gamepad2.x; // Raises the pollen mechanism
         fall = gamepad2.b; // Drops the pollen mechanism
 
@@ -236,6 +239,9 @@ public class DriverOrientedOp extends OpMode {
                 pulseState = true;
                 pulseTimer.reset();
             }
+        }
+        if (intakeDirection == Intake.Direction.STOPPED) {
+            intake.stopIntake();
         }
 
         // SHOOTER CONTROLS
@@ -306,7 +312,7 @@ public class DriverOrientedOp extends OpMode {
         fell = fall;
         raised = raise;
 
-        if (gamepad1.dpadUpWasPressed()) {
+       /* if (gamepad1.dpadUpWasPressed()) {
             shooter.changeP(1, shooter.topWheel);
         }
         if (gamepad1.dpadLeftWasPressed()) {
@@ -317,7 +323,7 @@ public class DriverOrientedOp extends OpMode {
         }
         if (gamepad1.dpadRightWasPressed()) {
             shooter.changeP(-1, shooter.bottomWheel);
-        }
+        }*/
 
         // HOPPER CONTROLS (Toggle with debouncing)
       /*  if (hopperForward && !prevHopperForward) {
@@ -343,7 +349,7 @@ public class DriverOrientedOp extends OpMode {
         telemetry.addData("Intake State", intakeDirection);
         telemetry.addData("Shooter State", shooterDirection);
         telemetry.addData("Hopper State", hopperDirection);
-        //telemetry.addData("Speed", speedMult);
+        telemetry.addData("SlowMode", speedMult);
         telemetry.addLine("-------");
 
         telemetry.addData("Top Shooter Power", topShooterPower);
@@ -353,6 +359,7 @@ public class DriverOrientedOp extends OpMode {
         telemetry.addData("Bottom Shooter Velocity", shooter.bottomWheel.getVelocity());
 
         telemetry.addLine("-------");
+
 
         //telemetry.addData("Robot X", x);
         //telemetry.addData("Robot Y", y);

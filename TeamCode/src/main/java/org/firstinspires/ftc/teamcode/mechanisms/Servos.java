@@ -32,7 +32,7 @@ public void changePostion(Servo servo, boolean math){ // testing
     position = Math.max(0.0, Math.min(1.0, position));
     servo.setPosition(position);
 }
-public void activatePollenCollector(boolean power) { // change
+public void activatePollenCollector(boolean power) {
     if (power) {
         pollenCollector.setPosition(0);
     } else {

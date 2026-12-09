@@ -10,7 +10,7 @@ import com.qualcomm.robotcore.hardware.IMU;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 public class BBMecanumDrive {
-    private DcMotorEx frontLeft;
+    public DcMotorEx frontLeft;
     private DcMotorEx backLeft;
     private DcMotorEx backRight;
     private DcMotorEx frontRight;
@@ -90,12 +90,12 @@ public class BBMecanumDrive {
         telemetry.addData("Right Motors",
                 "BR: %.2f, FR: %.2f",
                 backRight.getPower(), frontRight.getPower());
-       /* telemetry.addData("Left Motors Velocity",
+        telemetry.addData("Left Motors Velocity",
                 "FL: %.2f, BL: %.2f",
                 frontLeft.getVelocity(), backLeft.getVelocity());
         telemetry.addData("Right Motors Velocity",
                 "BR: %.2f, FR: %.2f",
-                backRight.getVelocity(), frontRight.getVelocity());  // testing wheel velocity */
+                backRight.getVelocity(), frontRight.getVelocity());
     }
 
     public void stopDrive(){

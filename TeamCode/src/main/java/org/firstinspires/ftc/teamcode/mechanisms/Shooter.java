@@ -30,6 +30,8 @@ public class Shooter {
     public double bottomSnapChangeAmount = 30;
     public double topP = 50;
     public double bottomP = 50;
+    public double topF = 15;
+    public double bottomF = 13.4;
     public enum Direction {
         FORWARD,
         BACKWARD,
@@ -43,14 +45,15 @@ public class Shooter {
         topWheel.setDirection(DcMotorEx.Direction.REVERSE);
         topWheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         topWheel.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
-        PIDFCoefficients topPidfCoefficients = new PIDFCoefficients(topP,0,0,15);//1485
-        topWheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, topPidfCoefficients);
 
         bottomWheel = hwMap.get(DcMotorEx.class, "bottomTurret");
         bottomWheel.setDirection(DcMotorEx.Direction.REVERSE);
         bottomWheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         bottomWheel.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
-        PIDFCoefficients bottomPidfCoefficients = new PIDFCoefficients(bottomP,0,0,13.4);//12.8360
+
+        PIDFCoefficients topPidfCoefficients = new PIDFCoefficients(topP,0,0,topF);
+        topWheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, topPidfCoefficients);
+        PIDFCoefficients bottomPidfCoefficients = new PIDFCoefficients(bottomP,0,0,bottomF);
         bottomWheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, bottomPidfCoefficients);
 
     }

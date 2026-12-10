@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.mechanisms.AprilTagWebcam;
 import org.firstinspires.ftc.teamcode.mechanisms.BBMecanumDrive;
 import org.firstinspires.ftc.teamcode.mechanisms.Hopper;
 import org.firstinspires.ftc.teamcode.mechanisms.Intake;
+import org.firstinspires.ftc.teamcode.mechanisms.Odometry;
 import org.firstinspires.ftc.teamcode.mechanisms.Servos;
 import org.firstinspires.ftc.teamcode.mechanisms.Shooter;
 
@@ -35,7 +36,7 @@ public class DriverOrientedOp extends OpMode {
     //Hopper hopper = new Hopper();
     Shooter shooter = new Shooter();
     Servos servos = new Servos();
-    GoBildaPinpointDriver pinpoint;
+    Odometry odometry = new Odometry();
 
     enum Alliance { // which alliance we are on
         RED, BLUE
@@ -114,9 +115,6 @@ public class DriverOrientedOp extends OpMode {
     boolean raised = false;
     boolean fell = false;
 
-    //Odometry Variables
-    public Pose2D startPosition = new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES,0.0);
-
     @Override
     public void init() {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
@@ -128,14 +126,7 @@ public class DriverOrientedOp extends OpMode {
        shooter.init(hardwareMap); //added shooter init
 
        // aTag.init(hardwareMap, this.telemetry);
-        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "Pinpoint");
-        pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        pinpoint.setOffsets(3.5,8, DistanceUnit.INCH) // 15 length, 17 width
-        ; // configure offsets
-        pinpoint.resetPosAndIMU();
-        pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES,0.0));
-        pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
-
+        odometry.init();// 15 length, 17 width
 
         telemetry.addData("Initialization", "Init complete");
         telemetry.update();
@@ -158,9 +149,9 @@ public class DriverOrientedOp extends OpMode {
     @Override
     public void loop() {
         // update odometry and set data
-        pinpoint.update();
+       odometry.pinpoint.update();
 
-        pose = pinpoint.getPosition();
+        pose = odometry.pinpoint.getPosition();
         x = pose.getX(DistanceUnit.INCH);
         y = pose.getY(DistanceUnit.INCH);
         heading = pose.getHeading(AngleUnit.DEGREES);
@@ -361,9 +352,9 @@ public class DriverOrientedOp extends OpMode {
         telemetry.addLine("-------");
 
 
-        //telemetry.addData("Robot X", x);
-        //telemetry.addData("Robot Y", y);
-        //telemetry.addData("Rotation", heading);
+        telemetry.addData("Robot X", x);
+        telemetry.addData("Robot Y", y);
+        telemetry.addData("Rotation", heading);
        // telemetry.addData("ServoPosition", servos.pollenCollector.getPosition());
         telemetry.update();
     }

@@ -11,15 +11,18 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 @Autonomous(name = "OdometryTest", group = "Robot")
 public class Odometry extends LinearOpMode {
-
     BBMecanumDrive drive = new BBMecanumDrive();
     public GoBildaPinpointDriver pinpoint;
+
+    private double robotXSize = 14;
+    private double robotYSize = 16;
 
     public void init(HardwareMap hwMap){
         pinpoint = hwMap.get(GoBildaPinpointDriver.class, "Pinpoint");
         pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
         pinpoint.setOffsets(3.5, 8, DistanceUnit.INCH);
         pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES, 0.0));
+        pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
         pinpoint.resetPosAndIMU();
     }
 
@@ -29,7 +32,7 @@ public class Odometry extends LinearOpMode {
         init(hardwareMap);
 
         pinpoint.resetPosAndIMU();
-        pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES, 0.0));
+        pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, -12, -89 , AngleUnit.DEGREES, 0.0));
 
         telemetry.addData("Status", "Initialized. Ready for Start.");
         telemetry.update();
@@ -41,14 +44,28 @@ public class Odometry extends LinearOpMode {
                 if (!opModeIsActive()) break;
 
                 // Move forward 2 feet (24 inches) with tolerance double-checking
-                driveForwardInches(24.0, 0.4, 0.5);
+             //   driveForwardInches(24.0, 0.4, 0.5);
 
-                sleep(250); // Brief pause between movements
+              //  sleep(250); // Brief pause between movements
 
                 // Turn 90 degrees
-                turnDegrees(90.0, 0.3, 1.0);
+              //  turnDegrees(90.0, 0.3, 1.0);
 
+              //  sleep(250);
+
+                goToPose(new Pose2D(DistanceUnit.INCH, (-96 + robotXSize/2), (-96 + robotYSize/2), AngleUnit.DEGREES, pinpoint.getHeading(AngleUnit.DEGREES)), 0.3, 1,1); //moves to garden
                 sleep(250);
+                goToPose(new Pose2D(DistanceUnit.INCH, -48, 0, AngleUnit.DEGREES, pinpoint.getHeading(AngleUnit.DEGREES)), 0.3, 1,1);
+                sleep(250);
+                goToPose(new Pose2D(DistanceUnit.INCH, (-96 + robotXSize/2), (96 - robotYSize/2), AngleUnit.DEGREES, pinpoint.getHeading(AngleUnit.DEGREES)), 0.3, 1,1);
+                sleep(250);
+                goToPose(new Pose2D(DistanceUnit.INCH, 0, 48, AngleUnit.DEGREES, pinpoint.getHeading(AngleUnit.DEGREES)), 0.3, 1,1);
+                sleep(250);
+                goToPose(new Pose2D(DistanceUnit.INCH, (96 - robotXSize/2), (96 - robotYSize/2), AngleUnit.DEGREES, pinpoint.getHeading(AngleUnit.DEGREES)), 0.3, 1,1);
+                sleep(250);
+                goToPose(new Pose2D(DistanceUnit.INCH, 48, 0, AngleUnit.DEGREES, pinpoint.getHeading(AngleUnit.DEGREES)), 0.3, 1,1);
+                sleep(250);
+                goToPose(new Pose2D(DistanceUnit.INCH, (96 - robotXSize/2), (-96 + robotYSize/2), AngleUnit.DEGREES, pinpoint.getHeading(AngleUnit.DEGREES)), 0.3, 1,1);
             }
 
             // Example of using goToPose: Go to (X=0, Y=0, Heading=0) with 0.5 inch tolerance

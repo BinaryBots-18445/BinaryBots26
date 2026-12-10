@@ -99,8 +99,6 @@ public class Auto extends LinearOpMode {
             /*hc.mechanumStrafeLeftInches(27); // calibrate
             hc.mechanumMoveRobotForwardInches(20);
             hc.mechanumStrafeLeftInches(-5);*/
-
-            driver.startPosition = odometry.pinpoint.getPosition();
             break;
         }
    }
